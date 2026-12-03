@@ -76,6 +76,14 @@ confirmar. Velocidad por defecto: 2 casillas por segundo. Todo está en `PRESETS
    en el enlace como `m`. Al hacerla salió un hueco del motor: quien acababa su ruta antes de la última tanda se quedaba
    en su refugio aunque se lo marcaran otra vez; ahora sale a tiempo a la vecina libre más cerca del centro. La de Difícil
    sale bien en los 36 casos de las dos Pruebas. Pruebas: `tests/unit/simulador-plantillas.test.ts`.
+6. **Difícil, 2.ª Prueba** (hecho, 2/12/2026): plantilla «Difícil, 2.ª Prueba (25 %)» (`dificil25`), de las imágenes del
+   grupo: cada pareja sale del centro de un lado y camina hasta su esquina (1: C1–C2 a la izquierda; 2: E3–F3 hacia arriba;
+   3: A4–B4 hacia abajo; 4: D5–D6 a la derecha) y los dos del centro cruzan la fila 3 hacia la izquierda y la 4 hacia la
+   derecha; con 4 rayos deja D1–D2 y C5–C6 sin destapar (32 de 36). Las plantillas llevan `familia` y `prueba`: al
+   cambiar de Prueba, la de Difícil pasa a la de esa Prueba (`plantillaParaPrueba`), sola si el plan es el de una
+   plantilla sin tocar (`plantillaDelPlan`) y preguntando si no; los huecos van en el mismo orden y con los mismos
+   nombres, así que cada jugador sigue en la pareja de su esquina. Usar una plantilla de una Prueba pone esa Prueba.
+   En una de las imágenes se ven orbes en las esquinas (rojos arriba, azules abajo): pendiente de modelar.
 
 Después, según lo que vaya viendo el grupo: anillos de la segunda Prueba, reacciones automáticas a los peligros,
 guardar planes por grupo.

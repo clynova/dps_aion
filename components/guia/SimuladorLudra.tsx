@@ -11,7 +11,7 @@ import {
 } from '@/lib/simulador/ludra';
 import { ajustesDe, configDe, PLAN_EJEMPLO, type Ajustes, type Prueba } from '@/lib/simulador/ajustes';
 import { codificarPlan, leerEnlace } from '@/lib/simulador/enlace';
-import { aplicarPlantilla, PLANTILLAS, type NombrePlantilla } from '@/lib/simulador/plantillas';
+import { aplicarPlantilla, NOMBRES_PLANTILLA, PLANTILLAS, plantillaDelPlan, plantillaParaPrueba, type NombrePlantilla } from '@/lib/simulador/plantillas';
 import type { Conocido } from '@/lib/simulador/captura';
 import LectorCaptura from './LectorCaptura';
 
@@ -88,7 +88,10 @@ export default function SimuladorLudra({ textos, locale, conocidos = [] }: {
   // la misma pasada que el de cargar, con el plan de ejemplo, y pisaba el plan guardado)
   const [cargado, setCargado] = useState(false);
 
-  const cargar = (d: { plan: Plan; ajustes: Ajustes }) => { setPlan(d.plan); setAjustes(d.ajustes); setImpactosTxt(d.ajustes.impactos.join(', ')); setSel(null); };
+  const cargar = (d: { plan: Plan; ajustes: Ajustes }) => {
+    setPlan(d.plan); setAjustes(d.ajustes); setImpactosTxt(d.ajustes.impactos.join(', ')); setSel(null);
+    setPlantilla(plantillaDelPlan(d.plan) ?? (d.ajustes.prueba === 'prueba2' ? 'dificil25' : 'dificil'));
+  };
   // Recuperar el plan del enlace o lo guardado (después de hidratar, para que el HTML del servidor y el primer render
   // coincidan)
   useEffect(() => {
@@ -160,6 +163,21 @@ export default function SimuladorLudra({ textos, locale, conocidos = [] }: {
     if (!window.confirm(tr('sim.plantilla.confirmar', { p: tr(`sim.plantilla.${plantilla}`) }))) return;
     // La lista tiene como mucho 12 jugadores y la plantilla rellena hasta 10: nunca pasa de 12
     setPlan((p) => aplicarPlantilla(PLANTILLAS[plantilla], p.jugadores));
+    setSel(null);
+    // Una plantilla de una Prueba concreta (Difícil 25 %) pone también esa Prueba
+    const prueba = PLANTILLAS[plantilla].prueba;
+    if (prueba && prueba !== ajustes.prueba) ponerPrueba(prueba);
+  };
+  const ponerPrueba = (p: Prueba) => { const a = ajustesDe(p); setAjustes(a); setImpactosTxt(a.impactos.join(', ')); irA(0); };
+  /** Al cambiar de Prueba, la plantilla de su familia para esa Prueba: sola si el plan es el de la plantilla, sin tocar;
+   *  preguntando si se ha cambiado algo */
+  const cambiarPrueba = (p: Prueba) => {
+    ponerPrueba(p);
+    const actual = plantillaDelPlan(plan), otra = plantillaParaPrueba(actual ?? plantilla, p);
+    if (!otra || otra === actual) return;
+    if (!actual && !window.confirm(tr('sim.plantilla.cambiarPrueba', { p: tr(`sim.plantilla.${otra}`) }))) return;
+    setPlan((x) => aplicarPlantilla(PLANTILLAS[otra], x.jugadores));
+    setPlantilla(otra);
     setSel(null);
   };
   /** Nombres (y clase, si se sabe) para la lista, en orden: sustituyen a los que hay sin tocar sus caminos y, si son
@@ -272,7 +290,7 @@ export default function SimuladorLudra({ textos, locale, conocidos = [] }: {
       <div className="sim-barra">
         <label className="sim-campo">
           <span>{tr('sim.prueba')}</span>
-          <select className="cx-select" value={ajustes.prueba} onChange={(e) => { const a = ajustesDe(e.target.value as Prueba); setAjustes(a); setImpactosTxt(a.impactos.join(', ')); irA(0); }}>
+          <select className="cx-select" value={ajustes.prueba} onChange={(e) => cambiarPrueba(e.target.value as Prueba)}>
             {(Object.keys(PRESETS) as Prueba[]).map((p) => <option key={p} value={p}>{tr(`sim.prueba.${p}`)}</option>)}
           </select>
         </label>
@@ -422,7 +440,7 @@ export default function SimuladorLudra({ textos, locale, conocidos = [] }: {
                   <label className="sim-campo">
                     <span>{tr('sim.plantilla')}</span>
                     <select className="cx-select" value={plantilla} onChange={(e) => setPlantilla(e.target.value as NombrePlantilla)}>
-                      {(Object.keys(PLANTILLAS) as NombrePlantilla[]).map((p) => <option key={p} value={p}>{tr(`sim.plantilla.${p}`)}</option>)}
+                      {NOMBRES_PLANTILLA.map((p) => <option key={p} value={p}>{tr(`sim.plantilla.${p}`)}</option>)}
                     </select>
                   </label>
                   <button type="button" className="cx-boton cx-boton-sec" onClick={usarPlantilla}>{tr('sim.plantilla.aplicar')}</button>
