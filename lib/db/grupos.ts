@@ -4,7 +4,7 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import { db } from './client';
-import { auditoria, grupos, invitaciones, miembros, tokensApi, user } from './schema';
+import { apodos, auditoria, casteosJefe, grupos, invitaciones, mecanicas, miembros, muertes, raids, tokensApi, user } from './schema';
 import { cifrar, descifrar } from '@/lib/cifrado';
 import { webhookExiste, webhookValido } from '@/lib/discord';
 import { hashToken, nuevoToken } from '@/lib/tokens';
@@ -234,6 +234,32 @@ export async function guardarToxico(actorId: string, grupoId: string, activo: bo
   if (!puede(await rolEn(grupoId, actorId), 'ajustes')) throw new ErrorPermiso();
   await db.update(grupos).set({ toxico: activo }).where(eq(grupos.id, grupoId));
   await db.insert(auditoria).values({ grupoId, usuarioId: actorId, accion: activo ? 'toxico.activar' : 'toxico.quitar' });
+}
+
+export type TextoGlosario = { apodo: string; descripcion: string };
+
+/**
+ * Nombre y descripción que el grupo da a un ataque de jefe en su glosario (admin o más). Sustituye lo que tuviera; con
+ * todo vacío vuelve al nombre y la descripción por defecto (la semilla global). Solo ataques que han salido en sus raids.
+ */
+export async function guardarGlosario(actorId: string, grupoId: string, refId: number, textos: Record<'es' | 'en', TextoGlosario>) {
+  if (!puede(await rolEn(grupoId, actorId), 'ajustes')) throw new ErrorPermiso();
+  const h = String(refId);
+  const visto = await Promise.all([
+    db.select({ x: sql`1` }).from(casteosJefe).innerJoin(raids, eq(raids.id, casteosJefe.raidId)).where(and(eq(raids.grupoId, grupoId), eq(casteosJefe.habilidad, h))).limit(1),
+    db.select({ x: sql`1` }).from(mecanicas).innerJoin(raids, eq(raids.id, mecanicas.raidId)).where(and(eq(raids.grupoId, grupoId), eq(mecanicas.habilidad, h))).limit(1),
+    db.select({ x: sql`1` }).from(muertes).innerJoin(raids, eq(raids.id, muertes.raidId)).where(and(eq(raids.grupoId, grupoId), eq(muertes.habilidad, h))).limit(1),
+  ]);
+  if (!visto.some((f) => f.length)) throw new ErrorDatos('ataque');
+  const filas = (['es', 'en'] as const).map((idioma) => ({
+    tipo: 'habilidad' as const, refId, idioma, grupoId,
+    apodo: textos[idioma].apodo.trim() || null, descripcion: textos[idioma].descripcion.trim() || null,
+  })).filter((f) => f.apodo || f.descripcion);
+  await db.transaction(async (tx) => {
+    await tx.delete(apodos).where(and(eq(apodos.tipo, 'habilidad'), eq(apodos.refId, refId), eq(apodos.grupoId, grupoId)));
+    if (filas.length) await tx.insert(apodos).values(filas);
+  });
+  await db.insert(auditoria).values({ grupoId, usuarioId: actorId, accion: filas.length ? 'glosario.editar' : 'glosario.restaurar', ref: h });
 }
 
 /** La dirección del webhook del grupo en claro, o null si no tiene (o ya no se puede descifrar). Solo para el servidor. */

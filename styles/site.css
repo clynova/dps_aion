@@ -86,6 +86,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .rx-empty { display: flex; align-items: center; justify-content: center; min-height: inherit; color: var(--fg-muted); font-size: var(--fs-caption); }
 .rx-tip { position: absolute; z-index: 2; pointer-events: none; background: var(--popover); border: 1px solid var(--popover-line); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--pad-xs) var(--pad-sm); font-size: var(--fs-caption); line-height: 1.45; white-space: nowrap; }
 .rx-tip-head { color: var(--fg-muted); }
+.rx-tip-desc { white-space: normal; width: max-content; max-width: min(20rem, 70vw); margin-top: .2rem; color: var(--fg-muted); }
+/* Ataque con descripción en el glosario: se lee al pasar el ratón (title); en el móvil, en /g/<grupo>/glosario */
+.rx-ataque { text-decoration: underline dotted; text-decoration-color: var(--fg-muted); text-underline-offset: 2px; cursor: help; }
 .rx-legend { display: flex; flex-wrap: wrap; gap: var(--gap-md); color: var(--fg-muted); font-size: var(--fs-caption); }
 .rx-legend span { display: inline-flex; align-items: center; gap: .35rem; }
 .rx-key { display: inline-block; width: .75rem; height: .5rem; border-radius: 2px; }
@@ -262,6 +265,20 @@ h4.pl-bad { color: var(--series-2); }
 .jx-jefes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--gap-sm); }
 .jx-jefes a { display: flex; flex-direction: column; gap: var(--gap-xs); padding: var(--pad-md) var(--pad-lg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; transition: border-color .15s; }
 .jx-jefes a:hover { border-color: var(--fg-muted); }
+.jx-glosario { margin-top: var(--gap-md); }
+
+/* Glosario de ataques (/g/<grupo>/glosario) */
+.gl-ir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-sm); margin-top: var(--gap-md); font-size: var(--fs-caption); color: var(--fg-muted); }
+.gl-ir a { text-decoration: none; }
+.gl-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-sm); }
+.gl-ataque { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--pad-md) var(--pad-lg); display: flex; flex-direction: column; gap: var(--gap-xs); scroll-margin-top: 4rem; }
+.gl-ataque:target { border-color: var(--series-1); }
+.gl-nombre { margin: 0; font-size: var(--fs-body); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-sm); }
+.gl-meta, .gl-cifras { margin: 0; font-size: var(--fs-caption); color: var(--fg-muted); }
+.gl-desc { margin: 0; }
+.gl-editar summary { cursor: pointer; font-size: var(--fs-caption); font-weight: 600; color: var(--series-1); width: max-content; }
+.gl-editar .cx-form { margin-top: var(--gap-sm); }
+.gl-editar textarea { resize: vertical; }
 .jx-jefes .hm-name { font-size: 1.15rem; }
 .jx-chart { min-height: 0; margin: var(--gap-sm) 0; }
 .jx-chart .jx-grid { stroke: var(--chart-grid); }

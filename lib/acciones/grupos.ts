@@ -7,8 +7,9 @@ import { z } from 'zod';
 import { usuarioActual } from '@/lib/auth/sesion';
 import {
   ErrorDatos, ErrorPermiso, aceptarInvitacion, actualizarAjustes, borrarGrupo, cambiarRol, crearGrupo, crearInvitacion,
-  expulsar, crearToken, grupoPorSlug, guardarAvisoRaids, guardarToxico, guardarWebhook, revocarInvitacion, revocarToken,
+  expulsar, crearToken, grupoPorSlug, guardarAvisoRaids, guardarGlosario, guardarToxico, guardarWebhook, revocarInvitacion, revocarToken,
 } from '@/lib/db/grupos';
+import { MAX_APODO, MAX_DESCRIPCION } from '@/lib/raids/glosario';
 import { esIdioma, rutaEn, type Clave, type Idioma } from '@/lib/i18n';
 import { ROLES, VISIBILIDADES } from '@/lib/permisos';
 
@@ -24,7 +25,7 @@ async function intentar(fn: (usuarioId: string) => Promise<void>): Promise<Resul
   catch (e) {
     if (e instanceof ErrorPermiso) return { error: 'comun.sinPermiso' };
     if (e instanceof ErrorDatos) {
-      const claves: Record<string, Clave> = { nombre: 'grupos.error.nombre', slug: 'grupos.error.slug', 'slug-ocupado': 'grupos.error.slugOcupado', invitacion: 'unirse.invalida', confirmacion: 'ajustes.borrar.noCoincide', webhook: 'ajustes.webhook.invalido', 'webhook-inexistente': 'ajustes.webhook.inexistente' };
+      const claves: Record<string, Clave> = { nombre: 'grupos.error.nombre', slug: 'grupos.error.slug', 'slug-ocupado': 'grupos.error.slugOcupado', invitacion: 'unirse.invalida', confirmacion: 'ajustes.borrar.noCoincide', webhook: 'ajustes.webhook.invalido', 'webhook-inexistente': 'ajustes.webhook.inexistente', ataque: 'glosario.error.ataque' };
       return { error: claves[e.clave] ?? 'comun.error' };
     }
     if (e instanceof z.ZodError) return { error: 'comun.error' };
@@ -155,6 +156,19 @@ export async function accionToxico(_: Resultado, f: FormData): Promise<Resultado
   return intentar(async (uid) => {
     const g = await grupoDe(f);
     await guardarToxico(uid, g.id, f.get('toxico') === 'on');
+    revalidatePath('/[lang]/g/[grupo]', 'layout');
+  });
+}
+
+/** Nombre y descripción de un ataque en el glosario del grupo; con todo vacío vuelve a los de por defecto. */
+export async function accionGlosario(_: Resultado, f: FormData): Promise<Resultado> {
+  return intentar(async (uid) => {
+    const g = await grupoDe(f);
+    const apodo = z.string().max(MAX_APODO).default(''), desc = z.string().max(MAX_DESCRIPCION).default('');
+    const d = z.object({ id: z.string().regex(/^\d{5,9}$/), apodo_es: apodo, desc_es: desc, apodo_en: apodo, desc_en: desc }).parse(Object.fromEntries(f));
+    await guardarGlosario(uid, g.id, Number(d.id), {
+      es: { apodo: d.apodo_es, descripcion: d.desc_es }, en: { apodo: d.apodo_en, descripcion: d.desc_en },
+    });
     revalidatePath('/[lang]/g/[grupo]', 'layout');
   });
 }

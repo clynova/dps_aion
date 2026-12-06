@@ -11,9 +11,14 @@ import { conModo } from '@/lib/guia/contenido';
 import { traductor, type Clave, type Idioma } from '@/lib/i18n';
 import type { Toxico } from '@/lib/ingest/toxico';
 import { especializacionesDePerfil } from './especializaciones';
+import { juntarGlosario } from './glosario';
 import { reconstruirRaid } from './reconstruir';
 
-export type Nombres = { apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string>; iconos: Record<string, string> };
+export type Nombres = {
+  apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string>; iconos: Record<string, string>;
+  /** Glosario: qué hace cada ataque (semilla global y, encima, lo que escriba el grupo). */
+  descripciones: Record<string, string>;
+};
 
 /** Nombres para las páginas: los de nombresPara con el modo de cada jefe de una raid con varios modos («Ludra de la eternidad (Difícil)»). */
 export async function nombresParaVer(idioma: Idioma, grupoId: string | null = null): Promise<Nombres> {
@@ -28,14 +33,23 @@ export async function nombresPara(idioma: Idioma, grupoId: string | null = null)
     db.select().from(t.apodos).where(and(inArray(t.apodos.idioma, idioma === 'es' ? ['es'] : ['es', idioma]),
       grupoId ? or(isNull(t.apodos.grupoId), eq(t.apodos.grupoId, grupoId)) : isNull(t.apodos.grupoId))),
   ]);
-  const N: Nombres = { apodos: {}, habilidades: {}, npcs: {}, iconos: {} };
+  const N: Nombres = { apodos: {}, habilidades: {}, npcs: {}, iconos: {}, descripciones: {} };
   // primero el español y después el idioma pedido, que lo pisa
   for (const f of filas.sort((a, b) => (a.idioma === 'es' ? -1 : 1) - (b.idioma === 'es' ? -1 : 1))) {
     (f.tipo === 'npc' ? N.npcs : N.habilidades)[String(f.id)] = f.nombre;
     if (f.icono) N.iconos[String(f.id)] = f.icono;
   }
+  // De menos a más peso (el idioma pedido gana al español; el grupo, a la semilla): cada campo se queda con el último no vacío
   const peso = (a: typeof apodos[number]) => (a.idioma === idioma ? 2 : 0) + (a.grupoId ? 1 : 0);
-  for (const a of apodos.sort((x, y) => peso(x) - peso(y))) N.apodos[String(a.refId)] = a.apodo;
+  for (const a of apodos.sort((x, y) => peso(x) - peso(y))) {
+    if (a.apodo) N.apodos[String(a.refId)] = a.apodo;
+    if (a.descripcion) N.descripciones[String(a.refId)] = a.descripcion;
+  }
+  // Una descripción puede citar otros ataques por su id («unos 5 s después de 1803310»): salen con su nombre
+  const [abre, cierra] = idioma === 'es' ? ['«', '»'] : ['“', '”'];
+  for (const [id, d] of Object.entries(N.descripciones)) {
+    N.descripciones[id] = d.replace(/\b\d{6,8}\b/g, (x) => { const n = N.apodos[x] || N.habilidades[x]; return n ? abre + n + cierra : x; });
+  }
   return N;
 }
 
@@ -130,6 +144,38 @@ export async function jefeParaVer(grupo: typeof t.grupos.$inferSelect, rol: Rol 
   const [datos, nombres] = await Promise.all([Promise.all(raids.map((r) => reconstruirRaid(r.id))), nombresParaVer(idioma, grupo.id)]);
   const lista = raids.flatMap((r, k) => (datos[k] ? [{ slug: r.slug, fecha: (r.meta as { fecha: string }).fecha, datos: datos[k] }] : []));
   return { jefe: nombres.npcs[String(npc)] ?? raids[0].jefe ?? String(npc), raids: lista, nombres };
+}
+
+/**
+ * Glosario del grupo: los ataques de jefe de las raids que quien mira ve en la página del grupo (lib/raids/glosario.ts),
+ * los nombres para pintarlos y, para el formulario de edición, lo que el grupo ha escrito (`propios`) y lo que habría sin
+ * ello (`porDefecto`, la semilla global), en los dos idiomas. null si no hay ninguna raid visible.
+ */
+export async function glosarioParaVer(grupo: typeof t.grupos.$inferSelect, rol: Rol | null, idioma: Idioma) {
+  const raids = await raidsListables(grupo.id, rol, grupo.visible);
+  if (!raids.length) return null;
+  const ids = raids.map((r) => r.id);
+  const [casteos, golpes, muertes, nombres, filas] = await Promise.all([
+    db.select({ raidId: t.casteosJefe.raidId, habilidad: t.casteosJefe.habilidad, n: sql<number>`count(*)::int` })
+      .from(t.casteosJefe).where(inArray(t.casteosJefe.raidId, ids)).groupBy(t.casteosJefe.raidId, t.casteosJefe.habilidad),
+    // golpes_hab se repite en la fila de cada jugador: el mismo número para todos
+    db.select({ raidId: t.mecanicas.raidId, habilidad: t.mecanicas.habilidad, golpes: sql<number>`max(${t.mecanicas.golpesHab})::int` })
+      .from(t.mecanicas).where(inArray(t.mecanicas.raidId, ids)).groupBy(t.mecanicas.raidId, t.mecanicas.habilidad),
+    db.select({ raidId: t.muertes.raidId, habilidad: sql<string>`coalesce(${t.muertes.habilidad}, '')`, n: sql<number>`count(*)::int`, golpeMax: sql<number>`coalesce(max(${t.muertes.golpeMax}), 0)::float8` })
+      .from(t.muertes).where(inArray(t.muertes.raidId, ids)).groupBy(t.muertes.raidId, t.muertes.habilidad),
+    nombresParaVer(idioma, grupo.id),
+    db.select().from(t.apodos).where(and(eq(t.apodos.tipo, 'habilidad'), or(isNull(t.apodos.grupoId), eq(t.apodos.grupoId, grupo.id)))),
+  ]);
+  const jefes = juntarGlosario(raids.map((r) => ({ id: r.id, npc: r.npcJefe, fecha: (r.meta as { fecha: string }).fecha })), casteos, golpes, muertes);
+  type Texto = { apodo: string; descripcion: string };
+  const vacio = (): Record<Idioma, Texto> => ({ es: { apodo: '', descripcion: '' }, en: { apodo: '', descripcion: '' } });
+  const propios: Record<string, Record<Idioma, Texto>> = {}, porDefecto: Record<string, Record<Idioma, Texto>> = {};
+  for (const f of filas) {
+    const destino = f.grupoId ? propios : porDefecto;
+    const x = (destino[String(f.refId)] ??= vacio())[f.idioma];
+    x.apodo = f.apodo ?? ''; x.descripcion = f.descripcion ?? '';
+  }
+  return { jefes, nombres, propios, porDefecto };
 }
 
 async function slugsConPerfil(grupoId: string | null) {

@@ -17,7 +17,7 @@ type Datos = Record<string, unknown> & {
   curva?: unknown; casteos?: { intento: number; t: number; habilidad: string }[];
   dps_intento?: { intento: number; jugador: string; dps: number; muertes: number }[];
 };
-export type Nombres = { apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string> };
+export type Nombres = { apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string>; descripciones?: Record<string, string> };
 export type Historial = { fecha: string; intentos: number; mejor_pct: number | null; matado: boolean; muertes: number | null; dps_grupo_medio: number | null }[];
 
 const mediana = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -89,8 +89,10 @@ export function resumenParaIA(d: Datos, nombres: Nombres, historial: Historial, 
   recorrer(raid);
   const dic: Record<string, string> = {};
   for (const id of [...ids].sort()) { const n = nombres.apodos[id] ?? nombres.habilidades[id] ?? nombres.npcs[id]; if (n) dic[id] = n; }
+  // Glosario del grupo: qué hace cada ataque del jefe que sale en la raid
+  const glosario = Object.fromEntries(Object.keys(dic).flatMap((id) => (nombres.descripciones?.[id] ? [[id, nombres.descripciones[id]]] : [])));
   return {
-    raid, nombres: dic, clasificaciones: clasificaciones(d as { jugadores?: unknown; detalle?: unknown; intentos?: unknown }),
+    raid, nombres: dic, ...(Object.keys(glosario).length ? { que_hace_cada_ataque: glosario } : {}), clasificaciones: clasificaciones(d as { jugadores?: unknown; detalle?: unknown; intentos?: unknown }),
     ...(fallos ? { fallos_de_mecanica: fallos } : {}),
     ...(repaso ? { repaso_de_muertes: repaso } : {}),
     ...(ventanas ? { ventanas_de_dano: ventanas } : {}),
@@ -201,6 +203,7 @@ Qué mirar:
 - seguimiento_de_la_raid_anterior (si viene): qué pasó con las recomendaciones de la raid anterior de este jefe: cifras de antes y de ahora del grupo, de los ataques que nombraban y de cada jugador. Di en el titular o en una recomendación qué mejoró y qué sigue igual, con esas cifras; no repitas un consejo ya cumplido.
 - guia_del_jefe (si viene): las mecánicas de este jefe según la guía de la web: titulo, que_hacer, hace_wipe, sus ataques (ids) y en_datos (visto = confirmado en registros de la versión actual; probable = deducción; sin_ver = solo lo dicen guías de la versión anterior y puede haber cambiado). Si una recomendación trata de una de estas mecánicas, llámala por su título y apóyate en su que_hacer; no presentes como seguro lo que está sin_ver. Los hechos de esta raid siguen saliendo de sus datos, no de la guía.
 - clasificaciones: listas ya ordenadas de mayor a menor (dps, curacion, dano_recibido, muertes, resurrecciones, segundos_vivo; e intentos_por_dps_grupo e intentos_por_progreso, como [intento, valor]). Para decir que alguien es «el que más» o «el que menos» de algo, o su puesto, mira SIEMPRE estas listas; no lo deduzcas tú.
+- que_hace_cada_ataque (si viene): el glosario del grupo, qué hace cada ataque del jefe (a quién golpea, cuándo sale, si mata de un golpe). Úsalo para entender los ataques y explicar mejor las muertes; no lo copies tal cual.
 
 Reglas:
 - Los hechos salen SOLO de los datos. Si algo es una deducción (por ejemplo, que alguien se fue a mitad de la raid), dilo como deducción.

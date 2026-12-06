@@ -45,13 +45,18 @@ export const nombres = pgTable('nombres', {
   icono: text('icono'),
 }, (t) => [primaryKey({ columns: [t.tipo, t.id, t.idioma] })]);
 
-/** Apodos a mano: ganan a nombres. grupo_id null = para todos los grupos. */
+/**
+ * Apodos a mano y descripción de cada ataque (el glosario): ganan a nombres. grupo_id null = para todos los grupos (la
+ * semilla nombres*.json); con grupo, lo que ese grupo escribe en su glosario. Cualquiera de los dos puede ir vacío: una
+ * fila solo con descripción deja el nombre que hubiera.
+ */
 export const apodos = pgTable('apodos', {
   id: serial('id').primaryKey(),
   tipo: tipoNombreEnum('tipo').notNull(),
   refId: bigint('ref_id', { mode: 'number' }).notNull(),
   idioma: idiomaEnum('idioma').notNull(),
-  apodo: text('apodo').notNull(),
+  apodo: text('apodo'),
+  descripcion: text('descripcion'),
   grupoId: uuid('grupo_id').references(() => grupos.id, { onDelete: 'cascade' }),
 }, (t) => [index('apodos_ref_idx').on(t.tipo, t.refId, t.idioma)]);
 

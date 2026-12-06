@@ -3,18 +3,19 @@
 import Link from 'next/link';
 import BarraSuperior from '@/components/BarraSuperior';
 import GraficoAjustado from '@/components/jefe/GraficoAjustado';
+import Ataque from '@/components/ui/Ataque';
 import { localeDe, rutaEn, type Idioma, type Traductor } from '@/lib/i18n';
 import { MIN_PCT, type AnalisisJefe, type AtaqueCronograma } from '@/lib/raids/jefe';
 
-type NombresHab = { apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string> };
-type Props = { t: Traductor; idioma: Idioma; grupo: { slug: string; nombre: string }; jefe: string; a: AnalisisJefe; nombres: NombresHab };
+type NombresHab = { apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string>; descripciones?: Record<string, string> };
+type Props = { t: Traductor; idioma: Idioma; grupo: { slug: string; nombre: string }; npc: number; jefe: string; a: AnalisisJefe; nombres: NombresHab };
 
 /** Ataques que salen en menos de esta parte de los intentos que llegaron hasta ellos van aparte, plegados */
 const FRECUENTE = 0.3;
 /** Columnas de noches en la tabla de causas */
 const MAX_NOCHES = 8;
 
-export default function PaginaJefe({ t, idioma, grupo, jefe, a, nombres }: Props) {
+export default function PaginaJefe({ t, idioma, grupo, npc, jefe, a, nombres }: Props) {
   const loc = localeDe(idioma);
   const n0 = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 });
   const n1 = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
@@ -49,7 +50,7 @@ export default function PaginaJefe({ t, idioma, grupo, jefe, a, nombres }: Props
     : c.disparador === 'vida' ? t('jefe.cro.vida', { p: pct(c.primeroPct) }) : t('jefe.cro.ninguno'));
   const filaCronograma = (c: AtaqueCronograma) => (
     <tr key={c.habilidad} className={c.disparador ? `is-${c.disparador}` : undefined}>
-      <td>{nombreHab(c.habilidad)}</td>
+      <td><Ataque id={c.habilidad} nombres={nombres} /></td>
       <td>{t('jefe.cro.de', { n: c.intentos, de: c.posibles })}</td>
       <td>{seg(c.primeroS)}</td>
       <td>{pct(c.primeroPct)}</td>
@@ -80,6 +81,7 @@ export default function PaginaJefe({ t, idioma, grupo, jefe, a, nombres }: Props
         <p className="rx-lede">
           {T.kill ? t('jefe.lede.kill', { d: dia(T.kill.fecha, true) }) : t('jefe.lede.sinKill', { p: pct(T.mejor?.pct ?? 0) })}
         </p>
+        <p><Link className="rx-link" href={`${rutaEn(idioma, `/g/${grupo.slug}/glosario`)}#j-${npc}`}>{t('glosario.enlace')} →</Link></p>
       </header>
 
       <section className="rx-tiles rx-tiles-cab">
@@ -206,7 +208,7 @@ export default function PaginaJefe({ t, idioma, grupo, jefe, a, nombres }: Props
                 <tbody>
                   {a.causas.map((c) => (
                     <tr key={c.habilidad}>
-                      <td>{nombreHab(c.habilidad)}</td>
+                      <td><Ataque id={c.habilidad} nombres={nombres} /></td>
                       <td>{n0.format(c.total)}</td>
                       {c.porNoche.slice(desde).map((x, k) => <td key={nochesCausas[k].slug}>{x === null ? '—' : n1.format(x)}</td>)}
                     </tr>

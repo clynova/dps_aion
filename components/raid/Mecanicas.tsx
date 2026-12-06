@@ -7,11 +7,12 @@ import { analizarMecanicas, type Celda, type MecanicaDato } from '@/lib/raids/me
 import Explicacion from '@/components/ui/Explicacion';
 import NombreJugador from '@/components/raid/NombreJugador';
 import EnlaceGuia from '@/components/guia/EnlaceGuia';
+import Ataque from '@/components/ui/Ataque';
 
 type Datos = {
   meta: unknown; causas: { habilidad: string; muertes: number }[]; detalle: Record<string, unknown>; mecanicas?: MecanicaDato[];
 };
-type NombresHab = { apodos: Record<string, string>; habilidades: Record<string, string> };
+type NombresHab = { apodos: Record<string, string>; habilidades: Record<string, string>; descripciones?: Record<string, string> };
 
 /** Color de la casilla: hasta un 55 % del tono de la serie cuando el ataque le da siempre */
 const tinte = (tasa: number | null) => ({ '--mec': `${Math.round((tasa ?? 0) * 55)}%` }) as CSSProperties;
@@ -57,7 +58,7 @@ export default function Mecanicas({ t, idioma, datos, nombres }: { t: Traductor;
         <tbody>
           {filas.map((x) => (
             <tr key={x.habilidad}>
-              <td>{hab(x.habilidad)} <EnlaceGuia t={t} idioma={idioma} ataque={x.habilidad} /></td>
+              <td><Ataque id={x.habilidad} nombres={nombres} /> <EnlaceGuia t={t} idioma={idioma} ataque={x.habilidad} /></td>
               <td>{x.olas}</td>
               <td>{x.muertes || ''}</td>
               {orden.map((n) => {
@@ -105,7 +106,7 @@ export default function Mecanicas({ t, idioma, datos, nombres }: { t: Traductor;
                         <span className="rx-dest-chips">
                           {j.altos.slice(0, 4).map((id) => {
                             const c = a.ataques.find((x) => x.habilidad === id)!.celdas.find((x) => x.jugador === j.jugador)!;
-                            return <span key={id} className="rx-pill is-bad">{hab(id)} {c.olas}/{c.expuesto}</span>;
+                            return <span key={id} className="rx-pill is-bad"><Ataque id={id} nombres={nombres} /> {c.olas}/{c.expuesto}</span>;
                           })}
                         </span>
                       ) : null}
@@ -173,7 +174,7 @@ export default function Mecanicas({ t, idioma, datos, nombres }: { t: Traductor;
               <tbody>
                 {resto.map((x) => (
                   <tr key={x.habilidad}>
-                    <td>{hab(x.habilidad)} <EnlaceGuia t={t} idioma={idioma} ataque={x.habilidad} /></td><td>{t(x.clase === 'todos' ? 'mec.tipo.todos' : 'mec.tipo.escaso')}</td>
+                    <td><Ataque id={x.habilidad} nombres={nombres} /> <EnlaceGuia t={t} idioma={idioma} ataque={x.habilidad} /></td><td>{t(x.clase === 'todos' ? 'mec.tipo.todos' : 'mec.tipo.escaso')}</td>
                     <td>{x.olas}</td><td>{t('mec.alcance', { n: nf.format(x.alcance), de: nf.format(x.vivos) })}</td><td>{x.muertes}</td>
                   </tr>
                 ))}

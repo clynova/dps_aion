@@ -28,5 +28,5 @@ async function Contenido({ params }: { params: Props['params'] }) {
   if (!g) notFound();
   const j = await jefeParaVer(g.grupo, g.rol, Number(npc), idioma);
   if (!j) notFound();
-  return <PaginaJefe t={t} idioma={idioma} grupo={{ slug, nombre: g.grupo.nombre }} jefe={j.jefe} a={analizarJefe(j.raids)} nombres={j.nombres} />;
+  return <PaginaJefe t={t} idioma={idioma} grupo={{ slug, nombre: g.grupo.nombre }} npc={Number(npc)} jefe={j.jefe} a={analizarJefe(j.raids)} nombres={j.nombres} />;
 }

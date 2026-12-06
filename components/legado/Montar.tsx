@@ -7,7 +7,10 @@ import { montarGrupo } from '@/lib/legado/grupo';
 import { montarPerfil } from '@/lib/legado/perfil';
 import { montarRaid } from '@/lib/legado/raid';
 
-type Nombres = { apodos?: Record<string, string>; habilidades?: Record<string, string>; npcs?: Record<string, string>; iconos?: Record<string, string> };
+type Nombres = {
+  apodos?: Record<string, string>; habilidades?: Record<string, string>; npcs?: Record<string, string>; iconos?: Record<string, string>;
+  descripciones?: Record<string, string>;
+};
 const comun = (idioma: Idioma) => ({ T: traductor(idioma), LANG: idioma, LOC: localeDe(idioma) });
 
 /** Ejecuta `montar` una sola vez (en desarrollo, React repite los efectos: así no se pinta dos veces). */

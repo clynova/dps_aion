@@ -133,9 +133,22 @@ export async function guardarNombresDelPc(grupoId: string, datos: Partial<Record
   return resumen;
 }
 
-type Semilla = { habilidades?: Record<string, string>; npcs?: Record<string, string>; iconos?: Record<string, string>; apodos?: Record<string, string> };
+type Semilla = {
+  habilidades?: Record<string, string>; npcs?: Record<string, string>; iconos?: Record<string, string>; apodos?: Record<string, string>;
+  /** Glosario: qué hace cada ataque, en una o dos frases (sale al pasar el ratón y en /g/<grupo>/glosario). */
+  descripciones?: Record<string, string>;
+};
 
-/** Semilla del repo: los apodos globales se sustituyen por los del repo; los nombres solo rellenan huecos. */
+/** Filas globales de la tabla apodos de una semilla: una por id con apodo, descripción o las dos. */
+export function filasApodosSemilla(s: Semilla, idioma: Idioma) {
+  const ids = new Set([...Object.keys(s.apodos ?? {}), ...Object.keys(s.descripciones ?? {})]);
+  return [...ids].map((id) => ({
+    tipo: 'habilidad' as const, refId: Number(id), idioma, grupoId: null,
+    apodo: s.apodos?.[id] || null, descripcion: s.descripciones?.[id] || null,
+  })).filter((f) => f.apodo || f.descripcion);
+}
+
+/** Semilla del repo: los apodos y descripciones globales se sustituyen por los del repo; los nombres solo rellenan huecos. */
 export async function aplicarSemilla() {
   const r = { nombres: 0, apodos: 0 };
   for (const [idioma, s] of [['es', semillaEs], ['en', semillaEn]] as [Idioma, Semilla][]) {
@@ -144,7 +157,7 @@ export async function aplicarSemilla() {
       ...Object.entries(s.npcs ?? {}).filter(([, v]) => v).map(([id, nombre]) => ({ tipo: 'npc' as const, id: Number(id), idioma, nombre, icono: null })),
     ];
     await guardar(filas, false);
-    const ap = Object.entries(s.apodos ?? {}).filter(([, a]) => a).map(([id, apodo]) => ({ tipo: 'habilidad' as const, refId: Number(id), idioma, apodo, grupoId: null }));
+    const ap = filasApodosSemilla(s, idioma);
     await db.transaction(async (tx) => {
       await tx.delete(apodos).where(and(eq(apodos.idioma, idioma), isNull(apodos.grupoId)));
       if (ap.length) await tx.insert(apodos).values(ap);

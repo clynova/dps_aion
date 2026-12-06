@@ -3,8 +3,9 @@
 import { localeDe, rutaEn, type Idioma, type Traductor } from '@/lib/i18n';
 import { seguir, type AnalisisSeg, type AtaqueSeg, type Medida, type RaidSeg, type Veredicto } from '@/lib/raids/seguimiento';
 import NombreJugador from '@/components/raid/NombreJugador';
+import Ataque from '@/components/ui/Ataque';
 
-type NombresHab = { apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string> };
+type NombresHab = { apodos: Record<string, string>; habilidades: Record<string, string>; npcs: Record<string, string>; descripciones?: Record<string, string> };
 type Props = {
   t: Traductor; idioma: Idioma; grupo: string; nombres: NombresHab;
   /** El data.json de esta raid y el de la anterior, con el análisis de la anterior */
@@ -79,7 +80,7 @@ export default function Seguimiento({ t, idioma, grupo, nombres, datos, anterior
     const v = veredictoAtaque(a);
     return (
       <li key={a.habilidad}>
-        <b>{nombre(a.habilidad) || a.habilidad}</b>: {partes.join(' · ')}
+        <b><Ataque id={a.habilidad} nombres={nombres} /></b>: {partes.join(' · ')}
         {v && v !== 'igual' ? <span className={v === 'mejor' ? 'rx-seg-ok' : 'rx-bad'} title={t(`seg.v.${v}`)}> {SIGNO[v]}</span> : null}
       </li>
     );

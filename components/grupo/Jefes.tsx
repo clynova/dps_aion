@@ -32,6 +32,7 @@ export default function Jefes({ t, idioma, grupo, raids, npcs }: { t: Traductor;
           </li>
         ))}
       </ul>
+      <p className="jx-glosario"><Link className="rx-link" href={rutaEn(idioma, `/g/${grupo}/glosario`)}>{t('glosario.enlace')} →</Link></p>
     </section>
   );
 }

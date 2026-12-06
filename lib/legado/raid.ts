@@ -18,6 +18,9 @@ export function montarRaid({ D, A, N, soloEs, T, LANG, LOC, rutaPerfil }) {
   const zonas = A.zonas || {};
   // Nombre visible de una habilidad: apodo puesto a mano > nombre de Questlog > número
   const skName = (id) => (id ? ((N.apodos || {})[id] || (N.habilidades || {})[id] || String(id)) : T('nodata'));
+  // Qué hace el ataque, del glosario (semilla o lo que escriba el grupo): una línea más en los tooltips
+  const skDesc = (id) => (id && (N.descripciones || {})[id]) || null;
+  const descLine = (id) => { const d = skDesc(id); return d ? [{ cls: 'rx-tip-desc', texto: d }] : []; };
   const orgName = (o) => (o === 'jefe' ? D.meta.jefe : o ? ((N.npcs || {})[o] || T('npc', { id: o })) : T('unknownOrigin'));
   const className = (r) => (r.clase_id ? T('class.' + r.clase_id) : r.clase);
   // Icono de la habilidad en el CDN de questlog.gg (solo las que tienen uno propio)
@@ -37,12 +40,19 @@ export function montarRaid({ D, A, N, soloEs, T, LANG, LOC, rutaPerfil }) {
   const fecha = new Date(M.fecha);
   const fechaTxt = fecha.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
 
-  // Texto con **negritas** sin usar innerHTML. Los números de habilidad o NPC se cambian por su nombre.
+  // Texto con **negritas** sin usar innerHTML. Los números de habilidad o NPC se cambian por su nombre y, si el glosario
+  // dice qué hace ese ataque, sale al pasar el ratón.
   const rich = (node, text) => {
-    const named = String(text || '').replace(/\b\d{6,8}\b/g, (m) => { const l = idLabel(m); return l ? T('q.open') + l + T('q.close') : m; });
-    named.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
-      if (/^\*\*[^*]+\*\*$/.test(part)) node.append(el('b', null, part.slice(2, -2)));
-      else if (part) node.append(document.createTextNode(part));
+    String(text || '').split(/(\*\*[^*]+\*\*)/).forEach((part) => {
+      const negrita = /^\*\*[^*]+\*\*$/.test(part);
+      const dest = negrita ? node.appendChild(el('b')) : node;
+      (negrita ? part.slice(2, -2) : part).split(/\b(\d{6,8})\b/).forEach((x, i) => {
+        const l = i % 2 ? idLabel(x) : null;
+        if (!l) { if (x) dest.append(document.createTextNode(x)); return; }
+        const txt = T('q.open') + l + T('q.close'), d = skDesc(x);
+        if (!d) { dest.append(document.createTextNode(txt)); return; }
+        const s = el('span', 'rx-ataque', txt); s.title = d; dest.append(s);
+      });
     });
     return node;
   };
@@ -118,7 +128,7 @@ export function montarRaid({ D, A, N, soloEs, T, LANG, LOC, rutaPerfil }) {
     const t = el('div', 'rx-tip'); t.hidden = true; box.append(t);
     return {
       show(head, lines, x, y) {
-        t.replaceChildren(el('div', 'rx-tip-head', head), ...lines.map((l) => el('div', null, l)));
+        t.replaceChildren(el('div', 'rx-tip-head', head), ...lines.map((l) => (typeof l === 'string' ? el('div', null, l) : el('div', l.cls, l.texto))));
         t.hidden = false;
         const bw = box.clientWidth, tw = t.offsetWidth, th = t.offsetHeight;
         let left = x + 12; if (left + tw > bw) left = Math.max(0, x - tw - 12);
@@ -252,7 +262,7 @@ export function montarRaid({ D, A, N, soloEs, T, LANG, LOC, rutaPerfil }) {
       label: (d) => (d.habilidad || d.origen ? `${skName(d.habilidad)} · ${orgName(d.origen)}` : T('nodata')),
       value: (d) => d.muertes, valueText: (d) => int(d.muertes),
       critical: (d) => d.golpe_max >= ONE_SHOT,
-      tip: (d) => [T('tip.deaths', { n: int(d.muertes) }), T('tip.maxhit', { n: int(d.golpe_max) }), skillNo(d.habilidad)]
+      tip: (d) => [T('tip.deaths', { n: int(d.muertes) }), T('tip.maxhit', { n: int(d.golpe_max) }), skillNo(d.habilidad), ...descLine(d.habilidad)]
     });
   }
 
@@ -281,7 +291,7 @@ export function montarRaid({ D, A, N, soloEs, T, LANG, LOC, rutaPerfil }) {
     svg.append('g').selectAll('circle').data(casts).join('circle')
       .attr('cx', (d) => x(d.t)).attr('cy', (d) => y(d.habilidad) + y.bandwidth() / 2).attr('r', 3.5)
       .style('fill', (d) => (killers.has(d.habilidad) ? 'var(--critical)' : 'var(--series-1)')).style('fill-opacity', 0.55)
-      .on('pointermove', (ev, d) => { const [px, py] = d3.pointer(ev, box); t.show(skName(d.habilidad), [T('tip.cast', { i: d.intento, s: int(d.t) }), skillNo(d.habilidad)], px, py); })
+      .on('pointermove', (ev, d) => { const [px, py] = d3.pointer(ev, box); t.show(skName(d.habilidad), [T('tip.cast', { i: d.intento, s: int(d.t) }), skillNo(d.habilidad), ...descLine(d.habilidad)], px, py); })
       .on('pointerleave', () => t.hide());
   }
 
@@ -471,7 +481,7 @@ export function montarRaid({ D, A, N, soloEs, T, LANG, LOC, rutaPerfil }) {
       tip: (d) => [T('tip.dmg', { d: compact(d.dano), p: pct(d.pct) }), T('tip.hits', { n: int(d.golpes), c: pct(d.crit_pct) }), skillNo(d.habilidad)] });
     const rb = $('f-recibido'); rb.replaceChildren();
     hbars(rb, det.recibido, { ariaLabel: T('aria.ftaken'), label: (d) => skName(d.habilidad), value: (d) => d.dano, valueText: (d) => compact(d.dano),
-      critical: (d) => d.golpe_max >= ONE_SHOT, tip: (d) => [T('tip.takenHits', { d: compact(d.dano), n: int(d.golpes) }), T('tip.maxhit', { n: int(d.golpe_max) }), skillNo(d.habilidad)] });
+      critical: (d) => d.golpe_max >= ONE_SHOT, tip: (d) => [T('tip.takenHits', { d: compact(d.dano), n: int(d.golpes) }), T('tip.maxhit', { n: int(d.golpe_max) }), skillNo(d.habilidad), ...descLine(d.habilidad)] });
 
     const mb = $('f-muertes'); mb.replaceChildren();
     if (!det.muertes.length) { const tr = el('tr'); const c = el('td', null, T('f.nodeaths')); c.colSpan = 4; tr.append(c); mb.append(tr); }

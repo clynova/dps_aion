@@ -2478,20 +2478,20 @@
    "en": "Lethal single-target strike"
   },
   "1803010": {
-   "es": "Prueba de Ludra",
-   "en": "Ludra's Trial"
+   "es": "Prueba de Ludra (51 %)",
+   "en": "Ludra's Trial (51%)"
   },
   "1803011": {
-   "es": "Prueba de Ludra",
-   "en": "Ludra's Trial"
+   "es": "Golpe letal de la Prueba (51 %)",
+   "en": "Lethal blow of the Trial (51%)"
   },
   "1803040": {
-   "es": "Prueba de Ludra",
-   "en": "Ludra's Trial"
+   "es": "Prueba de Ludra (25 %)",
+   "en": "Ludra's Trial (25%)"
   },
   "1803041": {
-   "es": "Prueba de Ludra",
-   "en": "Ludra's Trial"
+   "es": "Golpe letal de la Prueba (25 %)",
+   "en": "Lethal blow of the Trial (25%)"
   },
   "1803110": {
    "es": "Golpe a un jugador",
@@ -2538,8 +2538,8 @@
    "en": "Lethal impact of zone 23-1"
   },
   "1803400": {
-   "es": "Ataque 1803400",
-   "en": "Attack 1803400"
+   "es": "Marca del 32 %",
+   "en": "Mark at 32%"
   },
   "1806495": {
    "es": "Daño al grupo durante la Prueba (Difícil)",

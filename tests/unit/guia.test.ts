@@ -148,8 +148,8 @@ describe('contenido para las páginas', () => {
     expect(fuentesDe(ludra.es)).toContain('timesaver-gs');
     expect(raidGuia('toString')).toBeNull();
     const { nombreAtaque } = await import('@/lib/guia/contenido');
-    expect(nombreAtaque(1803010, 'es')).toBe('Prueba de Ludra');
-    expect(nombreAtaque(1803010, 'en')).toBe("Ludra's Trial");
+    expect(nombreAtaque(1803010, 'es')).toBe('Prueba de Ludra (51 %)');
+    expect(nombreAtaque(1803010, 'en')).toBe("Ludra's Trial (51%)");
     expect(nombreAtaque(1802570, 'en')).toBe('Attack 1802570');
     expect(Object.keys(ludra.jefes).sort()).toEqual(['2301006', '2301007', '2301008', '2301014']);
   });
